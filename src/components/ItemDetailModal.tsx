@@ -273,7 +273,7 @@ export function ItemDetailModal({
                 )}
                 {item.attachment.previewOmitted && (
                   <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                    Archivo registrado solo con metadata (supera 300 KB en modo prototipo). Al conectar Supabase Storage se almacena el binario completo.
+                    Archivo registrado solo con referencia (supera 300 KB en modo demostración). En la versión en la nube se almacena el archivo completo.
                   </p>
                 )}
               </div>

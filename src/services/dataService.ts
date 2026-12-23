@@ -19,16 +19,19 @@ import {
   addDaysISO,
   buildAlertMessage,
   CATEGORY_MAP,
+  computeDashboardStats,
   formatDateAR,
   formatLocalISO,
   getAutoRenewalInfo,
   getDaysRemaining,
+  isDueDateAfterIssueDate,
   todayISO,
 } from '../utils/compliance';
 import {
   buildDefaultRules,
   buildStarterTemplateItems,
   createSeedData,
+  CURRENT_SEED_VERSION,
   DEMO_COMPANIES,
 } from './seedData';
 
@@ -63,6 +66,49 @@ function loadDb(): DatabaseState {
       saveDb(seed);
       return seed;
     }
+
+    // Automatic non-destructive migration for older localStorage versions
+    if ((parsed.seedVersion ?? 1) < CURRENT_SEED_VERSION) {
+      const seed = createSeedData();
+      const demoIds = new Set<string>([DEMO_COMPANIES.LOGISTICA, DEMO_COMPANIES.CONSTRUCTORA]);
+
+      // Ensure demo flag is set on demo companies so "Restaurar datos demo" is available
+      parsed.companies = parsed.companies.map((c) =>
+        demoIds.has(c.id) && !c.isDemo ? { ...c, isDemo: true } : c,
+      );
+
+      if (!Array.isArray(parsed.uploadRequests)) {
+        parsed.uploadRequests = [];
+      }
+
+      // Ensure each existing demo company has at least its simulated pending review submission
+      for (const seedReq of seed.uploadRequests.filter((r) => r.status === 'pendiente_revision')) {
+        const companyExists = parsed.companies.some((c) => c.id === seedReq.company_id);
+        const alreadyHasReq = parsed.uploadRequests.some((r) => r.id === seedReq.id);
+        const companyHasPending = parsed.uploadRequests.some(
+          (r) => r.company_id === seedReq.company_id && r.status === 'pendiente_revision',
+        );
+        if (companyExists && !alreadyHasReq && !companyHasPending) {
+          const targetItem =
+            parsed.items.find((i) => i.id === seedReq.itemId && i.company_id === seedReq.company_id) ||
+            parsed.items.find((i) => i.company_id === seedReq.company_id);
+          if (targetItem) {
+            parsed.uploadRequests.unshift({
+              ...seedReq,
+              itemId: targetItem.id,
+              itemTitle: targetItem.title,
+              entityName: targetItem.entityName,
+              category: targetItem.category,
+              currentDueDate: targetItem.dueDate,
+            });
+          }
+        }
+      }
+
+      parsed.seedVersion = CURRENT_SEED_VERSION;
+      saveDb(parsed);
+    }
+
     return parsed;
   } catch {
     return createSeedData();
@@ -351,6 +397,7 @@ export function resetDemoCompany(companyId: string): ServiceResult<void> {
     ...db.uploadRequests.filter((u) => u.company_id !== companyId),
     ...seed.uploadRequests.filter((u) => u.company_id === companyId),
   ];
+  db.seedVersion = CURRENT_SEED_VERSION;
 
   return saveDb(db);
 }
@@ -367,6 +414,9 @@ export function createItem(
   companyId: string,
   payload: Omit<ComplianceItem, 'id' | 'company_id' | 'history' | 'createdAt' | 'updatedAt'>,
 ): ServiceResult<ComplianceItem> {
+  if (!isDueDateAfterIssueDate(payload.issueDate, payload.dueDate)) {
+    return { ok: false, error: 'La fecha de vencimiento debe ser posterior a la fecha de emisión.' };
+  }
   const db = loadDb();
   const nowISO = new Date().toISOString();
   const item: ComplianceItem = {
@@ -397,6 +447,9 @@ export function updateItem(
     ...patch,
     updatedAt: new Date().toISOString(),
   };
+  if (!isDueDateAfterIssueDate(updated.issueDate, updated.dueDate)) {
+    return { ok: false, error: 'La fecha de vencimiento debe ser posterior a la fecha de emisión.' };
+  }
   db.items[idx] = updated;
   const saved = saveDb(db);
   if (!saved.ok) return { ok: false, error: saved.error };
@@ -426,6 +479,9 @@ export function renewItem(
   itemId: string,
   payload: RenewItemPayload,
 ): ServiceResult<ComplianceItem> {
+  if (!isDueDateAfterIssueDate(payload.newIssueDate, payload.newDueDate)) {
+    return { ok: false, error: 'La fecha de vencimiento debe ser posterior a la fecha de emisión.' };
+  }
   const db = loadDb();
   const idx = db.items.findIndex((i) => i.id === itemId && i.company_id === companyId);
   if (idx === -1) return { ok: false, error: 'Registro no encontrado.' };
@@ -529,6 +585,7 @@ export function buildWebhookTestPayload(companyId: string): Record<string, unkno
   const db = loadDb();
   const company = db.companies.find((c) => c.id === companyId);
   const items = db.items.filter((i) => i.company_id === companyId);
+  const stats = computeDashboardStats(items);
   const atRisk = items
     .map((item) => ({ item, days: getDaysRemaining(item.dueDate) }))
     .filter((x) => x.days <= 30)
@@ -545,16 +602,12 @@ export function buildWebhookTestPayload(companyId: string): Record<string, unkno
       currency: company?.currency || 'ARS',
     },
     summary: {
-      total_items: items.length,
-      expired: items.filter((i) => getDaysRemaining(i.dueDate) < 0).length,
-      critical_7d: items.filter((i) => {
-        const d = getDaysRemaining(i.dueDate);
-        return d >= 0 && d <= 7;
-      }).length,
-      upcoming_30d: items.filter((i) => {
-        const d = getDaysRemaining(i.dueDate);
-        return d > 7 && d <= 30;
-      }).length,
+      total_items: stats.total,
+      expired: stats.expired,
+      critical_7d: stats.critical,
+      upcoming_30d: stats.upcoming,
+      economic_exposure: stats.economicExposure,
+      compliance_pct: stats.compliancePct,
     },
     priority_items: atRisk.map(({ item, days }) => ({
       id: item.id,
@@ -800,6 +853,9 @@ export function submitExternalUpload(
   const req = db.uploadRequests[idx];
   if (req.status === 'aprobado') {
     return { ok: false, error: 'Esta solicitud ya fue aprobada previamente.' };
+  }
+  if (payload.newIssueDate && !isDueDateAfterIssueDate(payload.newIssueDate, payload.newDueDate)) {
+    return { ok: false, error: 'La fecha de vencimiento debe ser posterior a la fecha de emisión.' };
   }
 
   const updated: UploadRequest = {

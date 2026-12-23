@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Building2,
   Check,
@@ -7,8 +6,6 @@ import {
   Moon,
   Palette,
   Sun,
-  Download,
-  FileBarChart2,
   Pencil,
   Plus,
   RotateCcw,
@@ -20,14 +17,13 @@ import {
 import { useApp } from '../context/AppContext';
 import type { CurrencyCode, Role, TeamMember } from '../types';
 import { ROLE_PERMISSIONS } from '../utils/compliance';
-import { usePwaInstall } from '../hooks/usePwaInstall';
+import { DEMO_COMPANIES } from '../services/seedData';
 import {
   ACCENT_PRESETS,
   getContrastColor,
   useTheme,
   type ThemeMode,
 } from '../theme/themeStore';
-import { InstallPwaModal } from '../components/InstallPwaModal';
 
 const COLOR_OPTIONS = ['#2563EB', '#0F766E', '#4F46E5', '#0F172A', '#0369A1', '#BE123C'];
 
@@ -44,7 +40,6 @@ export function SettingsPage() {
   } = useApp();
 
   const [tab, setTab] = useState<'team' | 'company' | 'appearance'>('team');
-  const pwa = usePwaInstall();
 
   // Company form state
   const [name, setName] = useState(company?.name || '');
@@ -150,37 +145,6 @@ export function SettingsPage() {
         </p>
       </div>
 
-      {/* Accesos rápidos (útiles en móvil) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Link
-          to="/report"
-          className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-3.5 hover:bg-slate-50 transition-colors"
-        >
-          <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-            <FileBarChart2 className="w-4 h-4" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-slate-900">Informe Ejecutivo</span>
-            <span className="block text-[11px] text-slate-500">Ver, imprimir o guardar como PDF</span>
-          </span>
-        </Link>
-        {!pwa.isInstalled && (
-          <button
-            type="button"
-            onClick={() => pwa.triggerInstall()}
-            className="flex items-center gap-3 text-left border rounded-2xl p-3.5 accent-soft-surface accent-soft-hover transition-colors cursor-pointer"
-          >
-            <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 accent-icon-badge">
-              <Download className="w-4 h-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-slate-900">Instalar App</span>
-              <span className="block text-[11px] accent-text">Acceso directo en tu celular o PC</span>
-            </span>
-          </button>
-        )}
-      </div>
-
       {/* Tabs */}
       <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 overflow-x-auto">
         <button
@@ -224,7 +188,7 @@ export function SettingsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-slate-500">
-              Los roles definen los permisos en la interfaz y en las futuras políticas RLS de Supabase.
+              Los roles definen qué puede ver y editar cada miembro.
             </p>
             {permissions.canManageCompany && (
               <button
@@ -296,7 +260,7 @@ export function SettingsPage() {
               {(initials || name.slice(0, 2)).toUpperCase()}
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-900">Identidad del workspace</p>
+              <p className="text-sm font-bold text-slate-900">Identidad de la empresa</p>
               <p className="text-xs text-slate-500">
                 Se utiliza en el encabezado, el portal externo y el Informe Ejecutivo PDF.
               </p>
@@ -413,7 +377,9 @@ export function SettingsPage() {
 
           {permissions.canManageCompany && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              {company.isDemo ? (
+              {company.isDemo ||
+              company.id === DEMO_COMPANIES.LOGISTICA ||
+              company.id === DEMO_COMPANIES.CONSTRUCTORA ? (
                 <button
                   type="button"
                   onClick={handleResetDemo}
@@ -436,13 +402,6 @@ export function SettingsPage() {
           )}
         </form>
       )}
-
-      <InstallPwaModal
-        open={pwa.showHelpModal}
-        isIos={pwa.isIos}
-        isInstalled={pwa.isInstalled}
-        onClose={() => pwa.setShowHelpModal(false)}
-      />
 
       {/* Team member modal */}
       {memberModalOpen && (

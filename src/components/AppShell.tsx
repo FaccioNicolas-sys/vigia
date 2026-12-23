@@ -246,18 +246,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-1.5 sm:px-2 py-1">
                 <Shield className="w-3.5 h-3.5 text-slate-500 hidden sm:block shrink-0" />
                 <label htmlFor="role-switcher" className="sr-only">
-                  Rol simulado
+                  Vista demo: rol activo
                 </label>
                 <select
                   id="role-switcher"
                   value={activeRole}
                   onChange={(e) => switchRole(e.target.value as Role)}
                   className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer pr-1"
-                  title="Cambiar rol simulado para probar permisos"
+                  title="Cambiar vista demo para probar permisos por rol"
                 >
-                  <option value="admin">{isMobile ? 'Admin' : 'Administrador'}</option>
-                  <option value="operativo">{isMobile ? 'Oper.' : 'Operativo'}</option>
-                  <option value="auditoria">{isMobile ? 'Audit.' : 'Auditoría (Solo lectura)'}</option>
+                  <option value="admin">{isMobile ? 'Demo: Admin' : 'Vista demo: Administrador'}</option>
+                  <option value="operativo">{isMobile ? 'Demo: Oper.' : 'Vista demo: Operativo'}</option>
+                  <option value="auditoria">{isMobile ? 'Demo: Audit.' : 'Vista demo: Auditoría (Solo lectura)'}</option>
                 </select>
               </div>
 

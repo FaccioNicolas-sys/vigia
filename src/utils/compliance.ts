@@ -217,6 +217,14 @@ export function getDaysRemaining(dueDateISO: string): number {
   return Math.round((due.getTime() - today.getTime()) / MS_PER_DAY);
 }
 
+/** Validates that dueDate is strictly after issueDate when both are valid ISO dates */
+export function isDueDateAfterIssueDate(issueDateISO: string, dueDateISO: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDateISO) || !/^\d{4}-\d{2}-\d{2}$/.test(dueDateISO)) {
+    return true;
+  }
+  return parseLocalDate(dueDateISO).getTime() > parseLocalDate(issueDateISO).getTime();
+}
+
 export function getItemStatus(dueDateISO: string): ItemStatus {
   const days = getDaysRemaining(dueDateISO);
   if (days < 0) return 'expired';

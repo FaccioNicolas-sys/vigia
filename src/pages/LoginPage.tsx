@@ -147,7 +147,7 @@ export function LoginPage() {
         <div className="relative z-10 space-y-6 my-auto py-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-blue-200">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            Plataforma SaaS multi-tenant para PyMEs
+            Plataforma de control y cumplimiento para PyMEs
           </div>
           <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight">
             Cero multas, cero pólizas vencidas y renovaciones bajo control.
@@ -158,10 +158,10 @@ export function LoginPage() {
 
           <div className="space-y-3 pt-2">
             {[
-              'Aislamiento real por empresa (multi-tenant listo para Supabase RLS).',
-              'Motor de alertas por Email, WhatsApp y Webhook (n8n / Make).',
-              'Portal de carga externa sin login para choferes y proveedores.',
-              'App instalable en celular, Windows y Mac (PWA).',
+              'Datos aislados y privados por empresa',
+              'Alertas automáticas por WhatsApp y Email',
+              'Portal de carga externa sin login para choferes y proveedores',
+              'Instalable en celular y computadora',
             ].map((point) => (
               <div key={point} className="flex items-start gap-2.5 text-sm text-slate-200">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -563,7 +563,7 @@ export function LoginPage() {
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 px-1">
               <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              Probar Demo Modo Empresa (Aislamiento Multi-tenant)
+              Probar Demo Modo Empresa
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button

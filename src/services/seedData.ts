@@ -10,6 +10,8 @@ import type {
 } from '../types';
 import { addDaysISO, todayISO } from '../utils/compliance';
 
+export const CURRENT_SEED_VERSION = 2;
+
 export const DEMO_COMPANIES = {
   LOGISTICA: 'comp-logistica-sur',
   CONSTRUCTORA: 'comp-constructora-norte',
@@ -881,6 +883,39 @@ export function createSeedData(): DatabaseState {
       expiresAt: addDaysISO(today, 15),
     },
     {
+      id: 'req-cn-2',
+      company_id: c2.id,
+      token: 'cn-seguro-cat320d-demo',
+      itemId: 'item-cn-01',
+      itemTitle: 'Seguro Técnico Todo Riesgo Excavadora',
+      entityName: 'Excavadora CAT 320D (#EX-14)',
+      category: 'flota',
+      currentDueDate: addDaysISO(today, -4),
+      recipientName: 'Operador / Broker Seguros Obra',
+      recipientEmail: 'siniestros@aseguradoracordoba.com.ar',
+      recipientPhone: '+5493516445566',
+      instructions: 'Subir frente de póliza técnica renovada para habilitar el equipo en Obra Barrio Jardín.',
+      status: 'pendiente_revision',
+      createdBy: 'Carlos Méndez',
+      createdAt: addDaysISO(today, -2) + 'T09:45:00.000Z',
+      expiresAt: addDaysISO(today, 13),
+      submission: {
+        submittedAt: addDaysISO(today, -1) + 'T15:20:00.000Z',
+        submittedByName: 'Ramón Díaz (Operador / Chofer)',
+        submittedByContact: '+5493516445566',
+        newIssueDate: today,
+        newDueDate: addDaysISO(today, 365),
+        notes: 'Póliza #TR-552190 emitida y pagada. Equipo listo para retomar tareas en obra.',
+        attachment: {
+          name: 'Poliza_Excavadora_CAT320D_2027.pdf',
+          size: 384200,
+          type: 'application/pdf',
+          uploadedAt: addDaysISO(today, -1) + 'T15:20:00.000Z',
+          previewOmitted: true,
+        },
+      },
+    },
+    {
       id: 'req-cn-1',
       company_id: c2.id,
       token: 'cn-art-electro-demo',
@@ -901,6 +936,7 @@ export function createSeedData(): DatabaseState {
   ];
 
   return {
+    seedVersion: CURRENT_SEED_VERSION,
     companies: [c1, c2],
     teamMembers,
     items: [...lsItems, ...cnItems],

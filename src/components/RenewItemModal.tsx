@@ -4,7 +4,7 @@ import type { AttachmentMeta, ComplianceItem } from '../types';
 import { useApp } from '../context/AppContext';
 import { prepareAttachment } from '../services/dataService';
 import { extractDocumentSuggestions } from '../services/ocrService';
-import { addDaysISO, formatDateAR, formatFileSize, todayISO } from '../utils/compliance';
+import { addDaysISO, formatDateAR, formatFileSize, isDueDateAfterIssueDate, todayISO } from '../utils/compliance';
 
 interface RenewItemModalProps {
   item: ComplianceItem | null;
@@ -30,6 +30,8 @@ export function RenewItemModal({ item, onClose }: RenewItemModalProps) {
   }, [item]);
 
   if (!item) return null;
+
+  const isDateRangeInvalid = !isDueDateAfterIssueDate(newIssueDate, newDueDate);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -59,6 +61,7 @@ export function RenewItemModal({ item, onClose }: RenewItemModalProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDateRangeInvalid) return;
     const res = renewItem(item.id, {
       newIssueDate,
       newDueDate,
@@ -132,9 +135,19 @@ export function RenewItemModal({ item, onClose }: RenewItemModalProps) {
                 type="date"
                 value={newDueDate}
                 onChange={(e) => setNewDueDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                aria-invalid={isDateRangeInvalid}
+                className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  isDateRangeInvalid
+                    ? 'border-red-500 focus:ring-red-500/30'
+                    : 'border-slate-200 focus:ring-blue-500/30'
+                }`}
                 required
               />
+              {isDateRangeInvalid && (
+                <p className="mt-1 text-[11px] font-medium text-red-600">
+                  La fecha de vencimiento debe ser posterior a la fecha de emisión.
+                </p>
+              )}
             </div>
           </div>
 
@@ -219,7 +232,8 @@ export function RenewItemModal({ item, onClose }: RenewItemModalProps) {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+              disabled={isDateRangeInvalid}
+              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Confirmar renovación
             </button>

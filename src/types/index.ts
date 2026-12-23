@@ -167,6 +167,7 @@ export interface ServiceResult<T = void> {
 }
 
 export interface DatabaseState {
+  seedVersion?: number;
   companies: Company[];
   teamMembers: TeamMember[];
   items: ComplianceItem[];

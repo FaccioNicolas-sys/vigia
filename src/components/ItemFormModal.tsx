@@ -13,7 +13,7 @@ import type { AttachmentMeta, CategoryId, ComplianceItem } from '../types';
 import { useApp } from '../context/AppContext';
 import { MAX_INLINE_ATTACHMENT_BYTES, prepareAttachment } from '../services/dataService';
 import { extractDocumentSuggestions } from '../services/ocrService';
-import { addDaysISO, CATEGORIES, formatFileSize, todayISO } from '../utils/compliance';
+import { addDaysISO, CATEGORIES, formatFileSize, isDueDateAfterIssueDate, todayISO } from '../utils/compliance';
 
 interface ItemFormModalProps {
   open: boolean;
@@ -80,6 +80,8 @@ export function ItemFormModal({ open, editingItem, onClose }: ItemFormModalProps
 
   if (!open) return null;
 
+  const isDateRangeInvalid = !isDueDateAfterIssueDate(issueDate, dueDate);
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -131,6 +133,10 @@ export function ItemFormModal({ open, editingItem, onClose }: ItemFormModalProps
     setError(null);
     if (!title.trim() || !entityName.trim() || !dueDate || !ownerName.trim() || !ownerEmail.trim()) {
       setError('Completá los campos obligatorios: título, entidad, vencimiento y responsable.');
+      return;
+    }
+    if (isDateRangeInvalid) {
+      setError('La fecha de vencimiento debe ser posterior a la fecha de emisión.');
       return;
     }
     const costValue = Number(estimatedCost);
@@ -336,9 +342,19 @@ export function ItemFormModal({ open, editingItem, onClose }: ItemFormModalProps
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                aria-invalid={isDateRangeInvalid}
+                className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  isDateRangeInvalid
+                    ? 'border-red-500 focus:ring-red-500/30 focus:border-red-500'
+                    : 'border-slate-200 focus:ring-blue-500/30 focus:border-blue-500'
+                }`}
                 required
               />
+              {isDateRangeInvalid && (
+                <p className="mt-1 text-[11px] font-medium text-red-600">
+                  La fecha de vencimiento debe ser posterior a la fecha de emisión.
+                </p>
+              )}
             </div>
           </div>
 
@@ -464,7 +480,8 @@ export function ItemFormModal({ open, editingItem, onClose }: ItemFormModalProps
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
+              disabled={isDateRangeInvalid}
+              className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               {editingItem ? 'Guardar cambios' : 'Crear vencimiento'}
             </button>

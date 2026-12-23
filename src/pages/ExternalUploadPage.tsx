@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Camera,
@@ -12,14 +12,12 @@ import {
 import * as dataService from '../services/dataService';
 import type { AttachmentMeta } from '../types';
 import { useApp } from '../context/AppContext';
-import { addDaysISO, formatDateAR, formatFileSize, todayISO } from '../utils/compliance';
+import { addDaysISO, formatDateAR, formatFileSize, isDueDateAfterIssueDate, todayISO } from '../utils/compliance';
 
 export function ExternalUploadPage() {
   const { token = '' } = useParams();
-  const { refreshCompanyData, session } = useApp();
-  const location = useLocation();
-  // Solo es vista previa interna si se llegó desde el panel (no en el enlace público limpio)
-  const isPreview = Boolean(session) && (location.state as { preview?: boolean } | null)?.preview === true;
+  const { refreshCompanyData, session, company: activeCompany } = useApp();
+  const isPreview = Boolean(session && activeCompany);
 
   const context = useMemo(() => dataService.getUploadRequestByToken(token), [token]);
 
@@ -31,6 +29,8 @@ export function ExternalUploadPage() {
   const [attachment, setAttachment] = useState<AttachmentMeta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  const isDateRangeInvalid = !isDueDateAfterIssueDate(newIssueDate, newDueDate);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -50,6 +50,10 @@ export function ExternalUploadPage() {
     setError(null);
     if (!submittedByName.trim() || !newDueDate) {
       setError('Completá tu nombre y la nueva fecha de vencimiento.');
+      return;
+    }
+    if (isDateRangeInvalid) {
+      setError('La fecha de vencimiento debe ser posterior a la fecha de emisión.');
       return;
     }
     if (!attachment) {
@@ -206,7 +210,7 @@ export function ExternalUploadPage() {
                     type="text"
                     value={submittedByContact}
                     onChange={(e) => setSubmittedByContact(e.target.value)}
-                    placeholder="Email o WhatsApp de contacto"
+                    placeholder="Email o WhatsApp"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                 </div>
@@ -229,9 +233,19 @@ export function ExternalUploadPage() {
                     type="date"
                     value={newDueDate}
                     onChange={(e) => setNewDueDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    aria-invalid={isDateRangeInvalid}
+                    className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                      isDateRangeInvalid
+                        ? 'border-red-500 focus:ring-red-500/30'
+                        : 'border-slate-200 focus:ring-blue-500/30'
+                    }`}
                     required
                   />
+                  {isDateRangeInvalid && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      La fecha de vencimiento debe ser posterior a la fecha de emisión.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -298,8 +312,8 @@ export function ExternalUploadPage() {
 
               <button
                 type="submit"
-                disabled={request.status === 'aprobado'}
-                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                disabled={request.status === 'aprobado' || isDateRangeInvalid}
+                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 Enviar documentación actualizada
               </button>

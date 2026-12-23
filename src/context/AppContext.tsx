@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type {
   AutomationLog,
   AutomationRule,
@@ -88,20 +88,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<SessionState | null>(() => dataService.getSession());
   const [snapshot, setSnapshot] = useState(() => loadSnapshot(dataService.getSession()?.companyId ?? null));
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimerRef = useRef<number | null>(null);
 
   const dismissToast = useCallback((id: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const addToast = useCallback(
     (title: string, description?: string, variant: ToastVariant = 'info') => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, title, description, variant }]);
-      window.setTimeout(() => {
-        dismissToast(id);
+      // Máximo 1 aviso visible a la vez: reemplaza el anterior inmediatamente
+      setToasts([{ id, title, description, variant }]);
+      toastTimerRef.current = window.setTimeout(() => {
+        toastTimerRef.current = null;
+        setToasts((prev) => prev.filter((t) => t.id !== id));
       }, 4200);
     },
-    [dismissToast],
+    [],
   );
 
   const refreshCompanyData = useCallback(
