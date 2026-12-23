@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Vigía — Control de Vencimientos y Cumplimiento</title>
+    <meta
+      name="description"
+      content="Plataforma B2B para automatizar el control de vencimientos críticos, contratos, documentación operativa y renovaciones automáticas."
+    />
+    <meta name="theme-color" content="#FFFFFF" />
+    <style>
+      html { background-color: #F8FAFC; }
+      @media screen {
+        html.dark { background-color: #0F172A; color-scheme: dark; }
+        html.dark[data-theme="black"] { background-color: #000000; }
+      }
+      @media print {
+        html, html.dark, html.dark[data-theme="black"] {
+          background-color: #FFFFFF !important;
+          color-scheme: light !important;
+        }
+      }
+    </style>
+    <script>
+      // Aplica el tema guardado ANTES del render de React (evita destellos blancos)
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('vigia_theme_v1') || 'null');
+          var m = (s && s.mode) || 'light';
+          var e = m === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m;
+          var r = document.documentElement;
+          if (e !== 'light') r.classList.add('dark');
+          r.dataset.theme = e;
+          if (s && s.accent) {
+            r.style.setProperty('--accent', s.accent);
+            r.style.setProperty('--accent-contrast', s.contrast || '#FFFFFF');
+          }
+          var c = { light: '#FFFFFF', dark: '#1E293B', black: '#111111' }[e];
+          var t = document.querySelector('meta[name="theme-color"]');
+          if (t) t.setAttribute('content', c);
+        } catch (err) {}
+      })();
+    </script>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Vigía" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
